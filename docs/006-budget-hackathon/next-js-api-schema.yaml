@@ -1,0 +1,714 @@
+# Next.js API Schema for Universal Memory Travel Companion
+# Frontend API endpoints, types, and integration patterns
+
+# API Routes Structure
+api_routes:
+  base_url: "http://localhost:3000"
+  endpoints:
+    # Trip Management
+    trips:
+      list: "GET /api/trips"
+      create: "POST /api/trips"
+      get: "GET /api/trips/[tripId]"
+      update: "PUT /api/trips/[tripId]"
+      delete: "DELETE /api/trips/[tripId]"
+      
+    # Budget Operations  
+    budgets:
+      get: "GET /api/trips/[tripId]/budget"
+      update: "PUT /api/trips/[tripId]/budget"
+      categories: "GET /api/trips/[tripId]/budget/categories"
+      
+    # Transaction Management
+    transactions:
+      list: "GET /api/trips/[tripId]/transactions"
+      create: "POST /api/trips/[tripId]/transactions"
+      get: "GET /api/transactions/[transactionId]"
+      update: "PUT /api/transactions/[transactionId]"
+      delete: "DELETE /api/transactions/[transactionId]"
+      
+    # Receipt Processing
+    receipts:
+      upload: "POST /api/receipts/upload"
+      process: "POST /api/receipts/process"
+      get: "GET /api/receipts/[receiptId]"
+      
+    # AI Features
+    ai:
+      chat: "POST /api/ai/chat"
+      analyze: "POST /api/ai/analyze"
+      categorize: "POST /api/ai/categorize"
+      recommendations: "GET /api/ai/recommendations/[tripId]"
+      
+    # MCP Integration
+    mcp:
+      tools: "GET /api/mcp/tools"
+      execute: "POST /api/mcp/execute"
+      status: "GET /api/mcp/status"
+
+# TypeScript Types & Interfaces
+typescript_types:
+  # Core Domain Types
+  Trip:
+    interface: |
+      interface Trip {
+        trip_id: string;
+        title: string;
+        description?: string;
+        destination: Destination;
+        start_date: string;
+        end_date: string;
+        duration_days: number;
+        status: 'planning' | 'confirmed' | 'active' | 'completed' | 'cancelled';
+        travelers: Traveler[];
+        budget: TripBudget;
+        preferences?: TripPreferences;
+        constraints?: TripConstraints;
+        created_at: string;
+        updated_at: string;
+        created_by: string;
+      }
+
+  Destination:
+    interface: |
+      interface Destination {
+        city: string;
+        country: string;
+        region?: string;
+        coordinates?: {
+          latitude: number;
+          longitude: number;
+        };
+        timezone: string;
+      }
+
+  TripBudget:
+    interface: |
+      interface TripBudget {
+        total: number;
+        currency: string;
+        categories: {
+          accommodation: number;
+          food: number;
+          transport: number;
+          activities: number;
+          shopping: number;
+          other: number;
+        };
+        flexibility: 'strict' | 'moderate' | 'flexible';
+        contingency_percentage: number;
+      }
+
+  Transaction:
+    interface: |
+      interface Transaction {
+        transaction_id: string;
+        trip_id?: string;
+        date: string;
+        amount: number;
+        currency: string;
+        merchant: string;
+        merchant_category?: MerchantCategory;
+        category: ExpenseCategory;
+        subcategory?: string;
+        location?: TransactionLocation;
+        payment_method: PaymentMethod;
+        source: DataSource;
+        confidence_score?: number;
+        receipt_image_url?: string;
+        receipt_text?: string;
+        notes?: string;
+        tags?: string[];
+        status: 'pending_review' | 'confirmed' | 'disputed' | 'refunded';
+        created_at: string;
+        updated_at: string;
+      }
+
+  BudgetSummary:
+    interface: |
+      interface BudgetSummary {
+        trip_id: string;
+        total_planned: number;
+        total_spent: number;
+        total_remaining: number;
+        percentage_spent: number;
+        budget_status: 'under_budget' | 'on_budget' | 'over_budget' | 'warning';
+        categories: CategorySummary[];
+        daily_average: number;
+        projected_total: number;
+        days_remaining: number;
+        last_updated: string;
+      }
+
+  CategorySummary:
+    interface: |
+      interface CategorySummary {
+        category: ExpenseCategory;
+        planned: number;
+        actual: number;
+        remaining: number;
+        percentage_used: number;
+        status: 'under' | 'on_track' | 'over' | 'warning';
+        variance: number;
+      }
+
+  # AI & Analysis Types
+  AIAnalysis:
+    interface: |
+      interface AIAnalysis {
+        trip_id: string;
+        analysis_type: 'daily' | 'category' | 'location' | 'comparative';
+        summary: AnalysisSummary;
+        insights: Insight[];
+        recommendations: Recommendation[];
+        predictions: Prediction;
+        generated_at: string;
+      }
+
+  Insight:
+    interface: |
+      interface Insight {
+        type: 'alert' | 'opportunity' | 'pattern';
+        category: ExpenseCategory;
+        message: string;
+        severity: 'low' | 'medium' | 'high';
+        suggestion?: string;
+        data?: Record<string, any>;
+      }
+
+  Recommendation:
+    interface: |
+      interface Recommendation {
+        id: string;
+        type: 'budget_reallocation' | 'savings_tip' | 'upgrade_suggestion';
+        title: string;
+        description: string;
+        impact: 'low' | 'medium' | 'high';
+        effort: 'low' | 'medium' | 'high';
+        estimated_savings?: number;
+        action_items?: string[];
+      }
+
+  # Receipt Processing Types
+  ReceiptUpload:
+    interface: |
+      interface ReceiptUpload {
+        file: File;
+        trip_id?: string;
+        auto_categorize?: boolean;
+      }
+
+  ReceiptProcessResult:
+    interface: |
+      interface ReceiptProcessResult {
+        receipt_id: string;
+        success: boolean;
+        extracted_transaction?: Partial<Transaction>;
+        confidence_score: number;
+        raw_text: string;
+        processing_time_ms: number;
+        errors?: string[];
+        suggestions?: CategorySuggestion[];
+      }
+
+  # API Response Types
+  APIResponse<T>:
+    interface: |
+      interface APIResponse<T> {
+        success: boolean;
+        data?: T;
+        error?: APIError;
+        meta?: {
+          total?: number;
+          page?: number;
+          limit?: number;
+          has_more?: boolean;
+        };
+      }
+
+  APIError:
+    interface: |
+      interface APIError {
+        code: string;
+        message: string;
+        field?: string;
+        details?: Record<string, any>;
+      }
+
+# API Endpoint Specifications
+
+# Trip Management Endpoints
+trip_endpoints:
+  list_trips:
+    method: GET
+    path: "/api/trips"
+    query_params:
+      status?: "planning" | "confirmed" | "active" | "completed"
+      limit?: number
+      offset?: number
+    response: "APIResponse<Trip[]>"
+    description: "Get list of user trips with filtering"
+
+  create_trip:
+    method: POST
+    path: "/api/trips"
+    body: |
+      {
+        title: string;
+        destination: Destination;
+        start_date: string;
+        end_date: string;
+        budget: TripBudget;
+        travelers: Traveler[];
+        preferences?: TripPreferences;
+      }
+    response: "APIResponse<Trip>"
+    description: "Create new trip"
+
+  get_trip:
+    method: GET
+    path: "/api/trips/[tripId]"
+    response: "APIResponse<Trip>"
+    description: "Get trip details by ID"
+
+  update_trip:
+    method: PUT
+    path: "/api/trips/[tripId]"
+    body: "Partial<Trip>"
+    response: "APIResponse<Trip>"
+    description: "Update trip details"
+
+# Budget Endpoints  
+budget_endpoints:
+  get_budget:
+    method: GET
+    path: "/api/trips/[tripId]/budget"
+    response: "APIResponse<BudgetSummary>"
+    description: "Get comprehensive budget analysis"
+
+  update_budget:
+    method: PUT
+    path: "/api/trips/[tripId]/budget"
+    body: |
+      {
+        categories?: Partial<TripBudget['categories']>;
+        total?: number;
+        flexibility?: 'strict' | 'moderate' | 'flexible';
+      }
+    response: "APIResponse<BudgetSummary>"
+    description: "Update budget allocations"
+
+# Transaction Endpoints
+transaction_endpoints:
+  list_transactions:
+    method: GET
+    path: "/api/trips/[tripId]/transactions"
+    query_params:
+      category?: ExpenseCategory
+      start_date?: string
+      end_date?: string
+      min_amount?: number
+      max_amount?: number
+      limit?: number
+      sort?: "date" | "amount" | "category"
+    response: "APIResponse<Transaction[]>"
+    description: "Get trip transactions with filtering"
+
+  create_transaction:
+    method: POST
+    path: "/api/trips/[tripId]/transactions"
+    body: |
+      {
+        amount: number;
+        currency: string;
+        merchant: string;
+        category: ExpenseCategory;
+        subcategory?: string;
+        date?: string;
+        location?: TransactionLocation;
+        payment_method: PaymentMethod;
+        notes?: string;
+        tags?: string[];
+        receipt_image?: File;
+      }
+    response: "APIResponse<Transaction>"
+    description: "Add new transaction"
+
+# Receipt Processing Endpoints
+receipt_endpoints:
+  upload_receipt:
+    method: POST
+    path: "/api/receipts/upload"
+    content_type: "multipart/form-data"
+    body: |
+      {
+        file: File;
+        trip_id?: string;
+        auto_process?: boolean;
+      }
+    response: "APIResponse<{receipt_id: string, file_url: string}>"
+    description: "Upload receipt image"
+
+  process_receipt:
+    method: POST
+    path: "/api/receipts/process"
+    body: |
+      {
+        receipt_id: string;
+        trip_id?: string;
+        auto_categorize?: boolean;
+      }
+    response: "APIResponse<ReceiptProcessResult>"
+    description: "Process receipt with AI extraction"
+
+# AI Feature Endpoints
+ai_endpoints:
+  chat:
+    method: POST
+    path: "/api/ai/chat"
+    body: |
+      {
+        message: string;
+        trip_id?: string;
+        conversation_id?: string;
+      }
+    response: "APIResponse<{response: string, tool_calls?: any[]}>"
+    description: "AI chat interface"
+
+  analyze_spending:
+    method: POST
+    path: "/api/ai/analyze"
+    body: |
+      {
+        trip_id: string;
+        analysis_type: 'daily' | 'category' | 'location' | 'comparative';
+        include_recommendations?: boolean;
+      }
+    response: "APIResponse<AIAnalysis>"
+    description: "Generate AI spending analysis"
+
+  get_recommendations:
+    method: GET
+    path: "/api/ai/recommendations/[tripId]"
+    query_params:
+      type?: "budget_optimization" | "savings_tips" | "local_insights"
+    response: "APIResponse<Recommendation[]>"
+    description: "Get AI recommendations for trip"
+
+# MCP Integration Endpoints
+mcp_endpoints:
+  execute_tool:
+    method: POST
+    path: "/api/mcp/execute"
+    body: |
+      {
+        tool_name: string;
+        parameters: Record<string, any>;
+      }
+    response: "APIResponse<any>"
+    description: "Execute MCP tool"
+
+  get_mcp_status:
+    method: GET
+    path: "/api/mcp/status"
+    response: "APIResponse<{connected: boolean, tools: string[]}>"
+    description: "Get MCP server connection status"
+
+# Frontend React Hooks
+react_hooks:
+  useTrips:
+    description: "Hook for trip management"
+    example: |
+      const useTrips = () => {
+        const [trips, setTrips] = useState<Trip[]>([]);
+        const [loading, setLoading] = useState(true);
+        
+        const createTrip = async (tripData: CreateTripRequest) => {
+          const response = await fetch('/api/trips', {
+            method: 'POST',
+            body: JSON.stringify(tripData),
+          });
+          return response.json();
+        };
+        
+        const updateTrip = async (tripId: string, updates: Partial<Trip>) => {
+          const response = await fetch(`/api/trips/${tripId}`, {
+            method: 'PUT',
+            body: JSON.stringify(updates),
+          });
+          return response.json();
+        };
+        
+        return { trips, loading, createTrip, updateTrip };
+      };
+
+  useBudget:
+    description: "Hook for budget management"
+    example: |
+      const useBudget = (tripId: string) => {
+        const [budget, setBudget] = useState<BudgetSummary | null>(null);
+        const [loading, setLoading] = useState(true);
+        
+        const updateBudgetCategory = async (category: ExpenseCategory, amount: number) => {
+          const response = await fetch(`/api/trips/${tripId}/budget`, {
+            method: 'PUT',
+            body: JSON.stringify({ categories: { [category]: amount } }),
+          });
+          const result = await response.json();
+          setBudget(result.data);
+        };
+        
+        return { budget, loading, updateBudgetCategory };
+      };
+
+  useTransactions:
+    description: "Hook for transaction management"
+    example: |
+      const useTransactions = (tripId: string, filters?: TransactionFilters) => {
+        const [transactions, setTransactions] = useState<Transaction[]>([]);
+        const [loading, setLoading] = useState(true);
+        
+        const addTransaction = async (transactionData: CreateTransactionRequest) => {
+          const response = await fetch(`/api/trips/${tripId}/transactions`, {
+            method: 'POST',
+            body: JSON.stringify(transactionData),
+          });
+          return response.json();
+        };
+        
+        return { transactions, loading, addTransaction };
+      };
+
+  useReceiptProcessor:
+    description: "Hook for receipt upload and processing"
+    example: |
+      const useReceiptProcessor = (tripId?: string) => {
+        const [isProcessing, setIsProcessing] = useState(false);
+        
+        const uploadReceipt = async (file: File): Promise<ReceiptProcessResult> => {
+          setIsProcessing(true);
+          
+          const formData = new FormData();
+          formData.append('file', file);
+          if (tripId) formData.append('trip_id', tripId);
+          
+          const response = await fetch('/api/receipts/upload', {
+            method: 'POST',
+            body: formData,
+          });
+          
+          const uploadResult = await response.json();
+          
+          if (uploadResult.success) {
+            const processResponse = await fetch('/api/receipts/process', {
+              method: 'POST',
+              body: JSON.stringify({
+                receipt_id: uploadResult.data.receipt_id,
+                trip_id: tripId,
+              }),
+            });
+            
+            const processResult = await processResponse.json();
+            setIsProcessing(false);
+            return processResult.data;
+          }
+          
+          setIsProcessing(false);
+          throw new Error(uploadResult.error?.message);
+        };
+        
+        return { uploadReceipt, isProcessing };
+      };
+
+  useAIChat:
+    description: "Hook for AI chat functionality"
+    example: |
+      const useAIChat = (tripId?: string) => {
+        const [messages, setMessages] = useState<ChatMessage[]>([]);
+        const [isLoading, setIsLoading] = useState(false);
+        
+        const sendMessage = async (message: string) => {
+          setIsLoading(true);
+          
+          const response = await fetch('/api/ai/chat', {
+            method: 'POST',
+            body: JSON.stringify({ message, trip_id: tripId }),
+          });
+          
+          const result = await response.json();
+          setIsLoading(false);
+          
+          return result.data;
+        };
+        
+        return { messages, isLoading, sendMessage };
+      };
+
+# WebSocket Integration for Real-time Updates
+websocket_integration:
+  connection_url: "ws://localhost:3001/ws"
+  events:
+    trip_updated:
+      event: "trip:updated"
+      payload: "Trip"
+    
+    transaction_added:
+      event: "transaction:added" 
+      payload: "Transaction"
+    
+    budget_changed:
+      event: "budget:changed"
+      payload: "BudgetSummary"
+    
+    receipt_processed:
+      event: "receipt:processed"
+      payload: "ReceiptProcessResult"
+
+  client_example: |
+    const useWebSocket = (tripId: string) => {
+      useEffect(() => {
+        const ws = new WebSocket(`ws://localhost:3001/ws`);
+        
+        ws.onopen = () => {
+          ws.send(JSON.stringify({
+            type: 'subscribe',
+            channel: `trip:${tripId}`
+          }));
+        };
+        
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          
+          switch (data.type) {
+            case 'transaction:added':
+              // Refresh transactions
+              refetchTransactions();
+              break;
+            case 'budget:changed':
+              // Update budget display
+              setBudget(data.payload);
+              break;
+          }
+        };
+        
+        return () => ws.close();
+      }, [tripId]);
+    };
+
+# Error Handling Patterns
+error_handling:
+  api_error_types:
+    validation_error:
+      code: "VALIDATION_ERROR"
+      status: 400
+      example: |
+        {
+          "success": false,
+          "error": {
+            "code": "VALIDATION_ERROR",
+            "message": "Invalid trip dates",
+            "field": "end_date",
+            "details": {
+              "constraint": "end_date must be after start_date"
+            }
+          }
+        }
+
+    not_found:
+      code: "NOT_FOUND"
+      status: 404
+      example: |
+        {
+          "success": false,
+          "error": {
+            "code": "NOT_FOUND",
+            "message": "Trip not found",
+            "details": {
+              "trip_id": "trip_nonexistent"
+            }
+          }
+        }
+
+    ai_service_error:
+      code: "AI_SERVICE_ERROR"
+      status: 503
+      example: |
+        {
+          "success": false,
+          "error": {
+            "code": "AI_SERVICE_ERROR",
+            "message": "AI service temporarily unavailable",
+            "details": {
+              "retry_after": 30
+            }
+          }
+        }
+
+  client_error_handling: |
+    const handleAPIError = (error: APIError) => {
+      switch (error.code) {
+        case 'VALIDATION_ERROR':
+          // Show field-specific error
+          setFieldError(error.field, error.message);
+          break;
+          
+        case 'AI_SERVICE_ERROR':
+          // Show retry option
+          showRetryDialog(error.details?.retry_after);
+          break;
+          
+        default:
+          // Show generic error
+          showErrorToast(error.message);
+      }
+    };
+
+# Environment Configuration
+environment_config:
+  development:
+    api_base_url: "http://localhost:3000"
+    mcp_server_url: "ws://localhost:3001"
+    websocket_url: "ws://localhost:3001/ws"
+    
+  production:
+    api_base_url: "https://api.universal-memory.com"
+    mcp_server_url: "wss://mcp.universal-memory.com"
+    websocket_url: "wss://ws.universal-memory.com"
+
+# Testing Strategy
+testing_strategy:
+  api_testing:
+    framework: "Jest + Supertest"
+    example: |
+      describe('Trip API', () => {
+        test('should create new trip', async () => {
+          const tripData = {
+            title: 'Test Trip',
+            destination: { city: 'Tokyo', country: 'JP' },
+            start_date: '2025-12-01',
+            end_date: '2025-12-05',
+            budget: { total: 100000, currency: 'JPY' }
+          };
+          
+          const response = await request(app)
+            .post('/api/trips')
+            .send(tripData)
+            .expect(201);
+            
+          expect(response.body.success).toBe(true);
+          expect(response.body.data.title).toBe('Test Trip');
+        });
+      });
+
+  component_testing:
+    framework: "Jest + React Testing Library"
+    example: |
+      describe('TripCard', () => {
+        test('should display trip information', () => {
+          const trip = mockTrip();
+          render(<TripCard trip={trip} />);
+          
+          expect(screen.getByText(trip.title)).toBeInTheDocument();
+          expect(screen.getByText(trip.destination.city)).toBeInTheDocument();
+        });
+      });

@@ -1,0 +1,42 @@
+default_location:
+  current_location:
+    city: "Tokyo"
+    country: "Japan"
+    coordinates:
+      latitude: 35.6762
+      longitude: 139.6503
+    timezone: "Asia/Tokyo"
+    local_time: "2025-11-29T15:30:00+09:00"
+    weather: "Sunny, 18°C"
+    language: "Japanese"
+    currency: "JPY"
+  
+  travel_context:
+    transport:
+      typical_taxi_rate: "¥320 base + ¥80/280m"
+      typical_coffee_price: "¥300-500"
+      typical_lunch_price: "¥800-1200"
+    
+    safety:
+      general_safety: "Very safe"
+      common_scams: ["Overpriced bars in entertainment districts"]
+      emergency_number: "110 (Police), 119 (Fire/Medical)"
+    
+    culture:
+      tipping: "Not expected"
+      business_hours: "Most shops 10:00-20:00"
+      language_help: "English signage common in tourist areas"
+
+# Alternative locations can be added here
+alternative_locations:
+  new_york:
+    current_location:
+      city: "New York"
+      country: "USA"
+      timezone: "America/New_York"
+      currency: "USD"
+    travel_context:
+      transport:
+        typical_taxi_rate: "$2.50 base + $0.50/0.2mi"
+        typical_coffee_price: "$3-6"
+        typical_lunch_price: "$12-20"

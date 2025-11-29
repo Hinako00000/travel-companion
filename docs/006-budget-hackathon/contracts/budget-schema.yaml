@@ -1,0 +1,228 @@
+# Budget Schema Contract
+# Defines the structure for trip budget summary files
+
+title: "Budget Schema"
+description: "Schema for trip budget summary with planned, actual, and remaining amounts"
+version: "1.0.0"
+type: "object"
+
+required:
+  - trip_id
+  - currency
+  - planned
+  - actual
+  - remaining
+  - last_updated
+  - transaction_count
+
+properties:
+  trip_id:
+    type: string
+    description: "Trip identifier"
+    examples:
+      - "tokyo-cherry-blossom-2025"
+
+  currency:
+    type: string
+    pattern: '^[A-Z]{3}$'
+    description: "Primary currency for this trip (ISO 4217)"
+    examples:
+      - "JPY"
+      - "USD"
+      - "EUR"
+
+  planned:
+    type: object
+    description: "Planned budget amounts"
+    required:
+      - total
+      - categories
+    properties:
+      total:
+        type: number
+        minimum: 0
+        description: "Total planned budget"
+        examples:
+          - 150000
+      categories:
+        type: object
+        description: "Budget by category (category name → amount)"
+        additionalProperties:
+          type: number
+          minimum: 0
+        examples:
+          - food: 50000
+            transport: 30000
+            accommodation: 40000
+            entertainment: 20000
+            shopping: 10000
+
+  actual:
+    type: object
+    description: "Actual spending amounts"
+    required:
+      - total
+      - categories
+    properties:
+      total:
+        type: number
+        description: "Total amount spent"
+        examples:
+          - 28500
+      categories:
+        type: object
+        description: "Spending by category (category name → amount)"
+        additionalProperties:
+          type: number
+        examples:
+          - food: 15500
+            transport: 8000
+            accommodation: 5000
+            entertainment: 0
+            shopping: 0
+
+  remaining:
+    type: object
+    description: "Remaining budget amounts"
+    required:
+      - total
+      - categories
+    properties:
+      total:
+        type: number
+        description: "Total remaining budget"
+        examples:
+          - 121500
+      categories:
+        type: object
+        description: "Remaining by category (category name → amount)"
+        additionalProperties:
+          type: number
+        examples:
+          - food: 34500
+            transport: 22000
+            accommodation: 35000
+            entertainment: 20000
+            shopping: 10000
+
+  last_updated:
+    type: string
+    format: date-time
+    description: "When budget was last calculated"
+    examples:
+      - "2025-03-15T15:30:00Z"
+
+  transaction_count:
+    type: integer
+    minimum: 0
+    description: "Number of transactions included in calculation"
+    examples:
+      - 12
+
+  metadata:
+    type: object
+    description: "Additional calculation metadata"
+    properties:
+      exchange_rates:
+        type: object
+        description: "Currency rates used for conversion (currency → rate to trip currency)"
+        additionalProperties:
+          type: number
+          minimum: 0
+        examples:
+          - USD: 0.0067
+            EUR: 0.0061
+      
+      unassigned_transactions:
+        type: integer
+        minimum: 0
+        description: "Transactions not assigned to categories"
+        examples:
+          - 0
+      
+      confidence_threshold:
+        type: number
+        minimum: 0.0
+        maximum: 1.0
+        description: "Minimum confidence for included transactions"
+        examples:
+          - 0.7
+      
+      calculation_method:
+        type: string
+        description: "Method used for budget calculation"
+        examples:
+          - "sum_by_category"
+      
+      excluded_transactions:
+        type: integer
+        minimum: 0
+        description: "Number of transactions excluded due to low confidence"
+        examples:
+          - 2
+
+# Validation Rules
+validation_rules:
+  - name: "remaining_equals_planned_minus_actual"
+    description: "Remaining total should equal planned minus actual"
+    expression: "abs(remaining.total - (planned.total - actual.total)) < 0.01"
+  
+  - name: "category_consistency"
+    description: "All categories should appear in planned, actual, and remaining"
+    expression: "planned.categories.keys() == actual.categories.keys() == remaining.categories.keys()"
+  
+  - name: "non_negative_planned"
+    description: "Planned amounts should be non-negative"
+    expression: "planned.total >= 0 && all(planned.categories.values() >= 0)"
+  
+  - name: "transaction_count_non_negative"
+    description: "Transaction count should be non-negative"
+    expression: "transaction_count >= 0"
+
+# Budget categories (standard set)
+standard_categories:
+  - food
+  - transport
+  - accommodation
+  - entertainment
+  - shopping
+  - other
+
+# Example valid budget
+example:
+  trip_id: "tokyo-cherry-blossom-2025"
+  currency: "JPY"
+  planned:
+    total: 150000
+    categories:
+      food: 50000
+      transport: 30000
+      accommodation: 40000
+      entertainment: 20000
+      shopping: 10000
+  actual:
+    total: 28500
+    categories:
+      food: 15500
+      transport: 8000
+      accommodation: 5000
+      entertainment: 0
+      shopping: 0
+  remaining:
+    total: 121500
+    categories:
+      food: 34500
+      transport: 22000
+      accommodation: 35000
+      entertainment: 20000
+      shopping: 10000
+  last_updated: "2025-03-15T15:30:00Z"
+  transaction_count: 12
+  metadata:
+    exchange_rates:
+      USD: 0.0067
+      EUR: 0.0061
+    unassigned_transactions: 0
+    confidence_threshold: 0.7
+    calculation_method: "sum_by_category"
+    excluded_transactions: 2

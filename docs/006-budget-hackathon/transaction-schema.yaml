@@ -1,0 +1,416 @@
+# Enhanced Transaction Schema for Universal Memory Travel Companion
+# Location: structured/finance/transactions/
+
+# Base Transaction Schema
+Transaction:
+  type: object
+  required:
+    - transaction_id
+    - date
+    - amount
+    - currency
+    - merchant
+    - category
+    - source
+  properties:
+    # Core Identity
+    transaction_id:
+      type: string
+      pattern: "^tx_[a-z0-9]{8,12}$"
+      description: "Unique transaction identifier"
+      examples:
+        - "tx_limitless_c7b826d4"
+        - "tx_gmail_a1b2c3d4"
+        - "tx_manual_12345678"
+
+    # Financial Details
+    date:
+      type: string
+      format: date-time
+      description: "Transaction timestamp in ISO 8601 format"
+      examples:
+        - "2025-11-29T12:30:00Z"
+        - "2025-11-29T19:45:30+09:00"
+
+    amount:
+      type: number
+      minimum: 0
+      description: "Transaction amount (positive for expenses, negative for refunds)"
+      examples:
+        - 42.50
+        - 1250.0
+        - -15.75
+
+    currency:
+      type: string
+      pattern: "^[A-Z]{3}$"
+      description: "ISO 4217 currency code"
+      examples:
+        - "USD"
+        - "JPY" 
+        - "EUR"
+        - "GBP"
+
+    # Merchant Information
+    merchant:
+      type: string
+      maxLength: 200
+      description: "Merchant or vendor name"
+      examples:
+        - "Coffee Shop"
+        - "Tokyo Station Bento"
+        - "JR East"
+        - "Hotel Okura"
+
+    merchant_category:
+      type: string
+      enum:
+        - "restaurant"
+        - "hotel"
+        - "transport"
+        - "retail"
+        - "entertainment"
+        - "service"
+        - "grocery"
+        - "fuel"
+        - "other"
+      description: "Standardized merchant category"
+
+    # Travel-Specific Fields
+    trip_id:
+      type: string
+      pattern: "^trip_[a-z0-9]{8,12}$"
+      nullable: true
+      description: "Associated trip identifier"
+      examples:
+        - "trip_tokyo_001"
+        - "trip_paris_2025"
+        - null
+
+    category:
+      type: string
+      enum:
+        - "accommodation"
+        - "food"
+        - "transport" 
+        - "activities"
+        - "shopping"
+        - "other"
+      description: "High-level expense category"
+
+    subcategory:
+      type: string
+      maxLength: 50
+      description: "Detailed category breakdown"
+      examples:
+        - "hotel"           # accommodation
+        - "breakfast"       # food
+        - "lunch"          # food  
+        - "dinner"         # food
+        - "snacks"         # food
+        - "flight"         # transport
+        - "train"          # transport
+        - "taxi"           # transport
+        - "public_transit" # transport
+        - "museum"         # activities
+        - "tour"           # activities
+        - "souvenirs"      # shopping
+        - "clothes"        # shopping
+        - "medical"        # other
+        - "tips"           # other
+
+    # Location Data
+    location:
+      type: object
+      nullable: true
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          description: "Location name or address"
+          examples:
+            - "Tokyo Station"
+            - "Shibuya Crossing"
+            - "123 Main St, Tokyo"
+
+        coordinates:
+          type: object
+          properties:
+            latitude:
+              type: number
+              minimum: -90
+              maximum: 90
+            longitude:
+              type: number
+              minimum: -180
+              maximum: 180
+          required: [latitude, longitude]
+          examples:
+            - {"latitude": 35.6812, "longitude": 139.7671}
+
+        country:
+          type: string
+          pattern: "^[A-Z]{2}$"
+          description: "ISO 3166-1 alpha-2 country code"
+          examples:
+            - "JP"
+            - "US"
+            - "FR"
+
+        city:
+          type: string
+          maxLength: 100
+          examples:
+            - "Tokyo"
+            - "Paris"
+            - "New York"
+
+    # Payment Information
+    payment_method:
+      type: string
+      enum:
+        - "cash"
+        - "credit_card"
+        - "debit_card"
+        - "digital_wallet"
+        - "bank_transfer"
+        - "prepaid_card"
+        - "other"
+      description: "Payment method used"
+
+    # Data Source & Processing
+    source:
+      type: string
+      enum:
+        - "gmail"
+        - "limitless"
+        - "manual"
+        - "receipt_ocr"
+        - "bank_sync"
+      description: "Data ingestion source"
+
+    confidence_score:
+      type: number
+      minimum: 0
+      maximum: 1
+      nullable: true
+      description: "AI extraction confidence (0-1)"
+      examples:
+        - 0.95
+        - 0.73
+        - null
+
+    # Receipt & Documentation
+    receipt_image_url:
+      type: string
+      format: uri
+      nullable: true
+      description: "URL to receipt image"
+      examples:
+        - "/receipts/tx_abc123/receipt.jpg"
+        - "https://storage.example.com/receipts/receipt_001.pdf"
+
+    receipt_text:
+      type: string
+      nullable: true
+      description: "OCR extracted text from receipt"
+      maxLength: 2000
+
+    # Additional Metadata
+    notes:
+      type: string
+      nullable: true
+      maxLength: 500
+      description: "User notes or additional context"
+      examples:
+        - "Lunch with client"
+        - "Emergency taxi due to rain"
+        - "Souvenir for family"
+
+    tags:
+      type: array
+      items:
+        type: string
+        maxLength: 30
+      maxItems: 10
+      description: "User-defined tags for organization"
+      examples:
+        - ["business", "meal"]
+        - ["emergency", "transport"]
+        - ["gift", "family"]
+
+    # Currency Conversion (for multi-currency trips)
+    original_amount:
+      type: number
+      nullable: true
+      description: "Original amount in local currency"
+
+    original_currency:
+      type: string
+      pattern: "^[A-Z]{3}$"
+      nullable: true
+      description: "Original currency if different from amount currency"
+
+    exchange_rate:
+      type: number
+      nullable: true
+      minimum: 0
+      description: "Exchange rate used for conversion"
+
+    conversion_date:
+      type: string
+      format: date
+      nullable: true
+      description: "Date of currency conversion"
+
+    # Processing Metadata
+    raw_refs:
+      type: array
+      items:
+        type: string
+        format: uri-reference
+      description: "References to raw source data files"
+      examples:
+        - ["/Users/user/universal-memory/data/memory/structured/limitlessai/test_transcript.md"]
+        - ["/data/gmail/threads/thread_123.json"]
+
+    created_at:
+      type: string
+      format: date-time
+      description: "Record creation timestamp"
+      examples:
+        - "2025-11-29T14:30:00Z"
+
+    updated_at:
+      type: string
+      format: date-time
+      description: "Last update timestamp"
+      examples:
+        - "2025-11-29T15:45:00Z"
+
+    # Validation & Review Status
+    status:
+      type: string
+      enum:
+        - "pending_review"
+        - "confirmed"
+        - "disputed"
+        - "refunded"
+      default: "pending_review"
+      description: "Transaction verification status"
+
+    reviewed_by:
+      type: string
+      nullable: true
+      description: "User ID who reviewed/confirmed transaction"
+
+    reviewed_at:
+      type: string
+      format: date-time
+      nullable: true
+      description: "Review timestamp"
+
+# Example Complete Transaction
+examples:
+  - # Manual transaction
+    transaction_id: "tx_manual_12345678"
+    date: "2025-11-29T12:30:00+09:00"
+    amount: 1250.0
+    currency: "JPY"
+    merchant: "Tokyo Station Bento"
+    merchant_category: "restaurant"
+    trip_id: "trip_tokyo_001"
+    category: "food"
+    subcategory: "lunch"
+    location:
+      name: "Tokyo Station"
+      coordinates:
+        latitude: 35.6812
+        longitude: 139.7671
+      country: "JP"
+      city: "Tokyo"
+    payment_method: "cash"
+    source: "manual"
+    notes: "Quick lunch between meetings"
+    tags: ["business", "station"]
+    status: "confirmed"
+    created_at: "2025-11-29T12:35:00Z"
+    updated_at: "2025-11-29T12:35:00Z"
+    raw_refs: []
+
+  - # AI-extracted from receipt
+    transaction_id: "tx_receipt_abcd1234"
+    date: "2025-11-28T19:45:00+09:00"
+    amount: 8500.0
+    currency: "JPY"
+    merchant: "Sushi Zanmai Shibuya"
+    merchant_category: "restaurant"
+    trip_id: "trip_tokyo_001"
+    category: "food"
+    subcategory: "dinner"
+    location:
+      name: "Shibuya, Tokyo"
+      coordinates:
+        latitude: 35.6598
+        longitude: 139.7006
+      country: "JP"
+      city: "Tokyo"
+    payment_method: "credit_card"
+    source: "receipt_ocr"
+    confidence_score: 0.94
+    receipt_image_url: "/receipts/tx_receipt_abcd1234/receipt.jpg"
+    receipt_text: "SUSHI ZANMAI\\n2025/11/28 19:45\\nDinner Set A ¥8,500\\nTotal ¥8,500\\nCard Payment"
+    notes: "Dinner with colleagues"
+    tags: ["dinner", "sushi", "colleagues"]
+    status: "pending_review"
+    created_at: "2025-11-28T20:10:00Z"
+    updated_at: "2025-11-28T20:10:00Z"
+    raw_refs: ["/data/receipts/raw/receipt_20251128_194500.jpg"]
+
+  - # LimitlessAI extracted
+    transaction_id: "tx_limitless_c7b826d4"
+    date: "2025-11-29T08:15:00+09:00"
+    amount: 850.0
+    currency: "JPY"
+    merchant: "7-Eleven Tokyo Station"
+    merchant_category: "grocery"
+    trip_id: "trip_tokyo_001"
+    category: "food"
+    subcategory: "breakfast"
+    location:
+      name: "Tokyo Station"
+      coordinates:
+        latitude: 35.6812
+        longitude: 139.7671
+      country: "JP"
+      city: "Tokyo"
+    payment_method: "cash"
+    source: "limitless"
+    confidence_score: 0.87
+    notes: "Coffee and onigiri from transcript analysis"
+    tags: ["convenience", "breakfast"]
+    status: "pending_review"
+    raw_refs: ["/Users/user/universal-memory/data/memory/structured/limitlessai/test_transcript.md"]
+    created_at: "2025-11-29T14:30:00Z"
+    updated_at: "2025-11-29T14:30:00Z"
+
+# Migration Notes
+migration_notes: |
+  To upgrade existing transaction data:
+  1. Add new required fields with default values
+  2. Convert simple category to category + subcategory
+  3. Add trip_id association logic
+  4. Preserve existing raw_refs structure
+  5. Set status = "confirmed" for existing data
+  6. Add created_at/updated_at timestamps
+
+# Validation Rules
+validation_rules:
+  - "If trip_id is provided, the trip must exist"
+  - "Date must not be in the future (beyond current date + 24 hours)"
+  - "Amount must be non-zero"
+  - "Currency must be valid ISO 4217 code"
+  - "If location.coordinates provided, both latitude and longitude required"
+  - "receipt_image_url must be accessible if provided"
+  - "Tags must be unique within the array"
+  - "If original_amount provided, original_currency and exchange_rate required"

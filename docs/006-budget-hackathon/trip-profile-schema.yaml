@@ -1,0 +1,668 @@
+# Trip Profile Schema for Universal Memory Travel Companion
+# Location: structured/travel/trips/
+
+# Main Trip Profile Schema
+TripProfile:
+  type: object
+  required:
+    - trip_id
+    - destination
+    - start_date
+    - end_date
+    - status
+    - budget
+  properties:
+    # Core Identity
+    trip_id:
+      type: string
+      pattern: "^trip_[a-z0-9_]{4,20}$"
+      description: "Unique trip identifier"
+      examples:
+        - "trip_tokyo_001"
+        - "trip_paris_2025"
+        - "trip_business_nyc"
+
+    title:
+      type: string
+      maxLength: 100
+      description: "Human-readable trip title"
+      examples:
+        - "Tokyo Business Trip"
+        - "Paris Vacation 2025"
+        - "Weekend in NYC"
+
+    description:
+      type: string
+      nullable: true
+      maxLength: 500
+      description: "Trip description or purpose"
+      examples:
+        - "Annual conference and client meetings in Tokyo"
+        - "Honeymoon trip exploring French culture"
+
+    # Destination Information
+    destination:
+      type: object
+      required: [city, country]
+      properties:
+        city:
+          type: string
+          maxLength: 100
+          examples:
+            - "Tokyo"
+            - "Paris"
+            - "New York City"
+
+        country:
+          type: string
+          pattern: "^[A-Z]{2}$"
+          description: "ISO 3166-1 alpha-2 country code"
+          examples:
+            - "JP"
+            - "FR"
+            - "US"
+
+        region:
+          type: string
+          nullable: true
+          maxLength: 100
+          examples:
+            - "Kanto"
+            - "Île-de-France"
+            - "New York State"
+
+        coordinates:
+          type: object
+          nullable: true
+          properties:
+            latitude:
+              type: number
+              minimum: -90
+              maximum: 90
+            longitude:
+              type: number
+              minimum: -180
+              maximum: 180
+          required: [latitude, longitude]
+          examples:
+            - {"latitude": 35.6762, "longitude": 139.6503}  # Tokyo
+
+        timezone:
+          type: string
+          description: "IANA timezone identifier"
+          examples:
+            - "Asia/Tokyo"
+            - "Europe/Paris"
+            - "America/New_York"
+
+    # Trip Timing
+    start_date:
+      type: string
+      format: date
+      description: "Trip start date (YYYY-MM-DD)"
+      examples:
+        - "2025-12-01"
+
+    end_date:
+      type: string
+      format: date
+      description: "Trip end date (YYYY-MM-DD)"
+      examples:
+        - "2025-12-10"
+
+    duration_days:
+      type: integer
+      minimum: 1
+      description: "Calculated trip duration in days"
+      examples:
+        - 9
+        - 14
+        - 3
+
+    # Trip Status
+    status:
+      type: string
+      enum:
+        - "planning"
+        - "confirmed"
+        - "active"
+        - "completed"
+        - "cancelled"
+      description: "Current trip status"
+      default: "planning"
+
+    # Participants
+    travelers:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        required: [name, role]
+        properties:
+          name:
+            type: string
+            maxLength: 100
+            examples:
+              - "Yuki Handa"
+              - "Jane Smith"
+
+          role:
+            type: string
+            enum:
+              - "primary"
+              - "companion" 
+              - "family"
+              - "colleague"
+              - "friend"
+            description: "Traveler role/relationship"
+
+          email:
+            type: string
+            format: email
+            nullable: true
+            description: "Contact email for shared expenses"
+
+          preferences:
+            type: object
+            nullable: true
+            description: "Individual traveler preferences"
+
+    # Budget Configuration
+    budget:
+      type: object
+      required: [total, currency, categories]
+      properties:
+        total:
+          type: number
+          minimum: 0
+          description: "Total trip budget"
+          examples:
+            - 500000  # ¥500,000
+            - 3000    # $3,000
+
+        currency:
+          type: string
+          pattern: "^[A-Z]{3}$"
+          description: "Budget currency (ISO 4217)"
+          examples:
+            - "JPY"
+            - "USD"
+            - "EUR"
+
+        categories:
+          type: object
+          required: [accommodation, food, transport, activities, shopping, other]
+          properties:
+            accommodation:
+              type: number
+              minimum: 0
+              description: "Hotels, Airbnb, etc."
+              examples: [200000, 1200]
+
+            food:
+              type: number
+              minimum: 0
+              description: "Meals, drinks, groceries"
+              examples: [100000, 800]
+
+            transport:
+              type: number
+              minimum: 0
+              description: "Flights, trains, taxis, car rental"
+              examples: [80000, 600]
+
+            activities:
+              type: number
+              minimum: 0
+              description: "Tours, museums, entertainment"
+              examples: [70000, 400]
+
+            shopping:
+              type: number
+              minimum: 0
+              description: "Souvenirs, clothes, gifts"
+              examples: [40000, 300]
+
+            other:
+              type: number
+              minimum: 0
+              description: "Insurance, fees, miscellaneous"
+              examples: [10000, 100]
+
+        flexibility:
+          type: string
+          enum: ["strict", "moderate", "flexible"]
+          default: "moderate"
+          description: "Budget flexibility level"
+
+        contingency_percentage:
+          type: number
+          minimum: 0
+          maximum: 50
+          default: 10
+          description: "Emergency buffer percentage"
+
+    # Preferences & Constraints
+    preferences:
+      type: object
+      properties:
+        # Accommodation
+        accommodation:
+          type: object
+          properties:
+            type:
+              type: array
+              items:
+                type: string
+                enum: ["hotel", "airbnb", "hostel", "ryokan", "resort"]
+              examples:
+                - ["hotel", "airbnb"]
+
+            star_rating:
+              type: string
+              enum: ["budget", "mid-range", "luxury", "any"]
+              default: "mid-range"
+
+            location_priority:
+              type: string
+              enum: ["city_center", "transport_hub", "quiet_area", "tourist_area"]
+
+        # Food & Dining
+        dining:
+          type: object
+          properties:
+            cuisine_preferences:
+              type: array
+              items:
+                type: string
+              examples:
+                - ["local", "sushi", "ramen", "french"]
+
+            dietary_restrictions:
+              type: array
+              items:
+                type: string
+                enum: ["vegetarian", "vegan", "gluten_free", "halal", "kosher", "none"]
+
+            meal_budget_level:
+              type: string
+              enum: ["budget", "mid-range", "fine_dining", "mixed"]
+
+        # Transportation
+        transport:
+          type: object
+          properties:
+            preferred_modes:
+              type: array
+              items:
+                type: string
+                enum: ["public_transport", "taxi", "rental_car", "walking", "cycling"]
+
+            comfort_level:
+              type: string
+              enum: ["economy", "premium", "luxury"]
+
+        # Activities
+        activities:
+          type: object
+          properties:
+            interests:
+              type: array
+              items:
+                type: string
+              examples:
+                - ["culture", "food", "shopping", "nature", "technology", "history"]
+
+            activity_level:
+              type: string
+              enum: ["relaxed", "moderate", "active", "intense"]
+
+            group_vs_solo:
+              type: string
+              enum: ["group_tours", "solo_exploration", "mixed"]
+
+    # Constraints & Special Requirements
+    constraints:
+      type: object
+      properties:
+        # Budget constraints
+        budget_hard_limits:
+          type: boolean
+          default: false
+          description: "Whether budget limits are strict"
+
+        # Mobility constraints
+        accessibility_needs:
+          type: array
+          items:
+            type: string
+            enum: ["wheelchair_access", "elevator_only", "visual_aid", "hearing_aid"]
+
+        # Travel constraints
+        visa_requirements:
+          type: object
+          nullable: true
+          properties:
+            required:
+              type: boolean
+            status:
+              type: string
+              enum: ["not_needed", "pending", "approved", "denied"]
+
+        # Language barriers
+        language_comfort:
+          type: string
+          enum: ["native", "fluent", "basic", "none"]
+          description: "Comfort level with destination language"
+
+    # Planning & Logistics
+    accommodation_bookings:
+      type: array
+      items:
+        type: object
+        properties:
+          name:
+            type: string
+            maxLength: 200
+          check_in:
+            type: string
+            format: date
+          check_out:
+            type: string
+            format: date
+          cost:
+            type: number
+          booking_reference:
+            type: string
+            nullable: true
+          address:
+            type: string
+            nullable: true
+
+    transportation_bookings:
+      type: array
+      items:
+        type: object
+        properties:
+          type:
+            type: string
+            enum: ["flight", "train", "bus", "car_rental"]
+          departure:
+            type: object
+            properties:
+              location: {type: string}
+              datetime: {type: string, format: date-time}
+          arrival:
+            type: object
+            properties:
+              location: {type: string}
+              datetime: {type: string, format: date-time}
+          cost:
+            type: number
+          booking_reference:
+            type: string
+            nullable: true
+
+    # Trip Context & Goals
+    trip_goals:
+      type: array
+      items:
+        type: string
+      examples:
+        - ["Experience authentic Japanese culture"]
+        - ["Visit major tourist attractions"]
+        - ["Attend business conference"]
+        - ["Learn about local history"]
+
+    must_see_attractions:
+      type: array
+      items:
+        type: string
+      examples:
+        - ["Tokyo Tower", "Senso-ji Temple", "Shibuya Crossing"]
+        - ["Eiffel Tower", "Louvre Museum", "Notre-Dame"]
+
+    # Metadata
+    created_at:
+      type: string
+      format: date-time
+      description: "Trip profile creation timestamp"
+
+    updated_at:
+      type: string
+      format: date-time
+      description: "Last update timestamp"
+
+    created_by:
+      type: string
+      description: "User ID who created the trip"
+
+    shared_with:
+      type: array
+      items:
+        type: string
+      description: "User IDs with trip access"
+
+# Budget Tracking Schema (separate file: budget_[trip_id].yaml)
+BudgetTracking:
+  type: object
+  properties:
+    trip_id:
+      type: string
+      pattern: "^trip_[a-z0-9_]{4,20}$"
+
+    current_spending:
+      type: object
+      properties:
+        accommodation:
+          type: object
+          properties:
+            planned: {type: number}
+            actual: {type: number}
+            remaining: {type: number}
+            percentage_used: {type: number}
+
+        food:
+          type: object
+          properties:
+            planned: {type: number}
+            actual: {type: number}
+            remaining: {type: number}
+            percentage_used: {type: number}
+
+        transport:
+          type: object
+          properties:
+            planned: {type: number}
+            actual: {type: number}
+            remaining: {type: number}
+            percentage_used: {type: number}
+
+        activities:
+          type: object
+          properties:
+            planned: {type: number}
+            actual: {type: number}
+            remaining: {type: number}
+            percentage_used: {type: number}
+
+        shopping:
+          type: object
+          properties:
+            planned: {type: number}
+            actual: {type: number}
+            remaining: {type: number}
+            percentage_used: {type: number}
+
+        other:
+          type: object
+          properties:
+            planned: {type: number}
+            actual: {type: number}
+            remaining: {type: number}
+            percentage_used: {type: number}
+
+    total_summary:
+      type: object
+      properties:
+        total_planned: {type: number}
+        total_spent: {type: number}
+        total_remaining: {type: number}
+        percentage_spent: {type: number}
+        projected_total: {type: number}
+        budget_status: 
+          type: string
+          enum: ["under_budget", "on_budget", "over_budget", "warning"]
+
+    daily_spending:
+      type: array
+      items:
+        type: object
+        properties:
+          date: {type: string, format: date}
+          amount: {type: number}
+          transactions_count: {type: integer}
+
+    last_updated:
+      type: string
+      format: date-time
+
+# Example Trip Profiles
+examples:
+  - # Business Trip to Tokyo
+    trip_id: "trip_tokyo_business_2025"
+    title: "Tokyo Business Conference"
+    description: "Annual tech conference and client meetings"
+    destination:
+      city: "Tokyo"
+      country: "JP"
+      region: "Kanto"
+      coordinates:
+        latitude: 35.6762
+        longitude: 139.6503
+      timezone: "Asia/Tokyo"
+    start_date: "2025-12-01"
+    end_date: "2025-12-05"
+    duration_days: 4
+    status: "confirmed"
+    travelers:
+      - name: "Yuki Handa"
+        role: "primary"
+        email: "yuki@example.com"
+    budget:
+      total: 300000
+      currency: "JPY"
+      categories:
+        accommodation: 120000
+        food: 80000
+        transport: 60000
+        activities: 20000
+        shopping: 15000
+        other: 5000
+      flexibility: "moderate"
+      contingency_percentage: 15
+    preferences:
+      accommodation:
+        type: ["hotel"]
+        star_rating: "mid-range"
+        location_priority: "transport_hub"
+      dining:
+        cuisine_preferences: ["local", "sushi"]
+        dietary_restrictions: ["none"]
+        meal_budget_level: "mid-range"
+      transport:
+        preferred_modes: ["public_transport", "taxi"]
+        comfort_level: "premium"
+      activities:
+        interests: ["technology", "culture", "food"]
+        activity_level: "moderate"
+        group_vs_solo: "mixed"
+    trip_goals:
+      - "Attend tech conference"
+      - "Meet with Japanese clients"
+      - "Experience local cuisine"
+    must_see_attractions:
+      - "Tokyo Skytree"
+      - "Senso-ji Temple"
+    created_at: "2025-11-20T10:00:00Z"
+    updated_at: "2025-11-29T15:30:00Z"
+    created_by: "user_yuki"
+
+  - # Family Vacation to Paris
+    trip_id: "trip_paris_family_2025"
+    title: "Paris Family Vacation"
+    description: "Spring break family trip to Paris"
+    destination:
+      city: "Paris"
+      country: "FR"
+      timezone: "Europe/Paris"
+    start_date: "2025-04-10"
+    end_date: "2025-04-17"
+    duration_days: 7
+    status: "planning"
+    travelers:
+      - name: "Jane Smith"
+        role: "primary"
+        email: "jane@example.com"
+      - name: "John Smith"
+        role: "companion"
+        email: "john@example.com"
+      - name: "Emma Smith"
+        role: "family"
+    budget:
+      total: 4500
+      currency: "USD"
+      categories:
+        accommodation: 1800
+        food: 1200
+        transport: 800
+        activities: 500
+        shopping: 150
+        other: 50
+      flexibility: "flexible"
+      contingency_percentage: 20
+    preferences:
+      accommodation:
+        type: ["airbnb", "hotel"]
+        star_rating: "mid-range"
+        location_priority: "city_center"
+      dining:
+        cuisine_preferences: ["french", "local"]
+        dietary_restrictions: ["none"]
+        meal_budget_level: "mixed"
+      activities:
+        interests: ["culture", "history", "food"]
+        activity_level: "moderate"
+        group_vs_solo: "group_tours"
+    constraints:
+      accessibility_needs: ["elevator_only"]
+      language_comfort: "basic"
+    trip_goals:
+      - "Experience French culture"
+      - "Visit famous landmarks"
+      - "Family bonding time"
+    must_see_attractions:
+      - "Eiffel Tower"
+      - "Louvre Museum"
+      - "Notre-Dame Cathedral"
+    created_at: "2025-11-15T09:00:00Z"
+    updated_at: "2025-11-29T12:00:00Z"
+    created_by: "user_jane"
+
+# File Organization
+file_organization:
+  trip_profile: "structured/travel/trips/trip_[trip_id].yaml"
+  budget_tracking: "structured/finance/budgets/budget_[trip_id].yaml"
+  trip_preferences: "structured/travel/preferences/preferences_[trip_id].yaml"
+  accommodation: "structured/travel/accommodation/accommodation_[trip_id].yaml"
+  transportation: "structured/travel/transport/transport_[trip_id].yaml"
+
+# Validation Rules
+validation_rules:
+  - "end_date must be after start_date"
+  - "duration_days should equal calculated days between start_date and end_date"
+  - "budget.total should approximately equal sum of budget.categories values"
+  - "at least one traveler with role 'primary' required"
+  - "destination.country must be valid ISO 3166-1 alpha-2 code"
+  - "budget.currency must be valid ISO 4217 code"
+  - "travelers[].email must be unique if provided"

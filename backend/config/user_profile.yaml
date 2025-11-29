@@ -1,0 +1,20 @@
+user_profile:
+  name: "Travel User"
+  preferences:
+    food: ["Local cuisine", "Italian", "Coffee shops"]
+    activities: ["Museums", "Walking", "Shopping", "Cultural sites"]
+    budget_style: "Medium"
+    travel_style: "Moderate exploration"
+    language_skills: ["Japanese (basic)", "English (fluent)"]
+  constraints:
+    mobility: "Full"
+    dietary: "None"
+  past_trips:
+    favorite_destinations: ["Tokyo", "Paris", "New York"]
+    typical_duration: "4-7 days"
+    last_trip:
+      destination: "Tokyo"
+      satisfaction: "High"
+      notes: "Loved the food scene and cultural experiences"
+  preferences_source: "user_input"
+  last_updated: "2025-11-29"

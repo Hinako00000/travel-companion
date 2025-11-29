@@ -1,0 +1,500 @@
+# MCP Tools Schema Contract
+# Defines the input/output schemas for budget management MCP tools
+
+title: "Budget Management MCP Tools"
+description: "Schema definitions for MCP tools that provide budget information"
+version: "1.0.0"
+
+tools:
+  um_get_trip_budget:
+    name: "um_get_trip_budget"
+    description: "Get comprehensive budget information for a specific trip including planned, actual, and remaining amounts by category, plus recent transactions"
+    
+    input_schema:
+      type: "object"
+      required:
+        - "trip_id"
+      properties:
+        trip_id:
+          type: "string"
+          description: "Trip identifier"
+          examples:
+            - "tokyo-cherry-blossom-2025"
+        
+        include_transactions:
+          type: "boolean"
+          default: true
+          description: "Include recent transactions in response"
+        
+        transaction_limit:
+          type: "number"
+          default: 10
+          minimum: 1
+          maximum: 100
+          description: "Number of recent transactions to include (if include_transactions=true)"
+        
+        currency:
+          type: "string"
+          pattern: '^[A-Z]{3}$'
+          description: "Currency for amounts (defaults to trip currency if not specified)"
+          examples:
+            - "JPY"
+            - "USD"
+        
+        include_metadata:
+          type: "boolean"
+          default: true
+          description: "Include calculation metadata and statistics"
+    
+    output_schema:
+      type: "object"
+      required:
+        - "trip_id"
+        - "currency"
+        - "budget"
+        - "summary"
+      properties:
+        trip_id:
+          type: "string"
+          description: "Trip identifier"
+        
+        currency:
+          type: "string"
+          description: "Currency for all amounts"
+        
+        budget:
+          type: "object"
+          required:
+            - "planned"
+            - "actual"
+            - "remaining"
+          properties:
+            planned:
+              type: "object"
+              properties:
+                total:
+                  type: "number"
+                  description: "Total planned budget"
+                categories:
+                  type: "object"
+                  additionalProperties:
+                    type: "number"
+                  description: "Planned budget by category"
+            
+            actual:
+              type: "object"
+              properties:
+                total:
+                  type: "number"
+                  description: "Total amount spent"
+                categories:
+                  type: "object"
+                  additionalProperties:
+                    type: "number"
+                  description: "Actual spending by category"
+            
+            remaining:
+              type: "object"
+              properties:
+                total:
+                  type: "number"
+                  description: "Total remaining budget"
+                categories:
+                  type: "object"
+                  additionalProperties:
+                    type: "number"
+                  description: "Remaining budget by category"
+        
+        recent_transactions:
+          type: "array"
+          description: "Recent transactions (if include_transactions=true)"
+          items:
+            type: "object"
+            required:
+              - "id"
+              - "date"
+              - "amount"
+              - "merchant"
+              - "category"
+              - "payment_method"
+            properties:
+              id:
+                type: "string"
+                description: "Transaction ID"
+              date:
+                type: "string"
+                format: "date-time"
+                description: "Transaction date"
+              amount:
+                type: "number"
+                description: "Transaction amount"
+              merchant:
+                type: "string"
+                description: "Merchant name"
+              category:
+                type: "string"
+                description: "Expense category"
+              payment_method:
+                type: "string"
+                description: "Payment method used"
+              confidence:
+                type: "number"
+                description: "AI extraction confidence (null for manual)"
+        
+        summary:
+          type: "object"
+          required:
+            - "transaction_count"
+            - "last_transaction"
+          properties:
+            transaction_count:
+              type: "integer"
+              description: "Total number of transactions"
+            
+            last_transaction:
+              type: "string"
+              format: "date-time"
+              description: "Date of most recent transaction"
+            
+            average_transaction:
+              type: "number"
+              description: "Average transaction amount"
+            
+            days_remaining:
+              type: "integer"
+              description: "Days remaining in trip (if trip is ongoing)"
+            
+            burn_rate_per_day:
+              type: "number"
+              description: "Average spending per day"
+            
+            budget_utilization:
+              type: "number"
+              description: "Percentage of budget used (0.0-1.0)"
+            
+            top_category:
+              type: "string"
+              description: "Category with highest spending"
+        
+        metadata:
+          type: "object"
+          description: "Calculation metadata (if include_metadata=true)"
+          properties:
+            last_updated:
+              type: "string"
+              format: "date-time"
+              description: "When budget was last calculated"
+            
+            confidence_threshold:
+              type: "number"
+              description: "Minimum confidence for included transactions"
+            
+            excluded_transactions:
+              type: "integer"
+              description: "Number of excluded low-confidence transactions"
+            
+            exchange_rates:
+              type: "object"
+              additionalProperties:
+                type: "number"
+              description: "Exchange rates used for currency conversion"
+
+  um_list_trip_transactions:
+    name: "um_list_trip_transactions"
+    description: "List transactions for a specific trip with filtering and pagination"
+    
+    input_schema:
+      type: "object"
+      required:
+        - "trip_id"
+      properties:
+        trip_id:
+          type: "string"
+          description: "Trip identifier"
+        
+        limit:
+          type: "number"
+          default: 20
+          minimum: 1
+          maximum: 100
+          description: "Maximum number of transactions to return"
+        
+        offset:
+          type: "number"
+          default: 0
+          minimum: 0
+          description: "Number of transactions to skip"
+        
+        category:
+          type: "string"
+          enum:
+            - "food"
+            - "transport"
+            - "accommodation"
+            - "entertainment"
+            - "shopping"
+            - "other"
+          description: "Filter by category"
+        
+        date_from:
+          type: "string"
+          format: "date"
+          description: "Filter transactions from this date"
+        
+        date_to:
+          type: "string"
+          format: "date"
+          description: "Filter transactions to this date"
+        
+        min_amount:
+          type: "number"
+          description: "Filter by minimum amount"
+        
+        max_amount:
+          type: "number"
+          description: "Filter by maximum amount"
+        
+        source:
+          type: "string"
+          enum:
+            - "gmail"
+            - "limitlessai"
+            - "manual"
+          description: "Filter by data source"
+        
+        reviewed_only:
+          type: "boolean"
+          default: false
+          description: "Show only human-reviewed transactions"
+    
+    output_schema:
+      type: "object"
+      required:
+        - "trip_id"
+        - "transactions"
+        - "pagination"
+      properties:
+        trip_id:
+          type: "string"
+          description: "Trip identifier"
+        
+        transactions:
+          type: "array"
+          items:
+            type: "object"
+            required:
+              - "id"
+              - "date"
+              - "amount"
+              - "currency"
+              - "merchant"
+              - "category"
+              - "payment_method"
+              - "source"
+              - "reviewed"
+            properties:
+              id:
+                type: "string"
+                description: "Transaction ID"
+              date:
+                type: "string"
+                format: "date-time"
+                description: "Transaction date"
+              amount:
+                type: "number"
+                description: "Transaction amount"
+              currency:
+                type: "string"
+                description: "Transaction currency"
+              merchant:
+                type: "object"
+                properties:
+                  name:
+                    type: "string"
+                  address:
+                    type: "string"
+                  type:
+                    type: "string"
+              category:
+                type: "string"
+                description: "Expense category"
+              payment_method:
+                type: "string"
+                description: "Payment method"
+              source:
+                type: "string"
+                description: "Data source"
+              confidence:
+                type: "number"
+                description: "AI extraction confidence"
+              note:
+                type: "string"
+                description: "Transaction notes"
+              reviewed:
+                type: "boolean"
+                description: "Whether human-reviewed"
+              tags:
+                type: "array"
+                items:
+                  type: "string"
+                description: "Transaction tags"
+        
+        pagination:
+          type: "object"
+          required:
+            - "total"
+            - "limit"
+            - "offset"
+            - "has_more"
+          properties:
+            total:
+              type: "integer"
+              description: "Total number of matching transactions"
+            limit:
+              type: "integer"
+              description: "Limit used for this request"
+            offset:
+              type: "integer"
+              description: "Offset used for this request"
+            has_more:
+              type: "boolean"
+              description: "Whether more transactions are available"
+
+# Error responses for all tools
+error_responses:
+  trip_not_found:
+    type: "object"
+    properties:
+      error:
+        type: "string"
+        enum:
+          - "trip_not_found"
+      message:
+        type: "string"
+      trip_id:
+        type: "string"
+    example:
+      error: "trip_not_found"
+      message: "Trip 'invalid-trip-id' not found"
+      trip_id: "invalid-trip-id"
+  
+  budget_not_calculated:
+    type: "object"
+    properties:
+      error:
+        type: "string"
+        enum:
+          - "budget_not_calculated"
+      message:
+        type: "string"
+      trip_id:
+        type: "string"
+    example:
+      error: "budget_not_calculated"
+      message: "Budget has not been calculated for trip 'tokyo-cherry-blossom-2025'"
+      trip_id: "tokyo-cherry-blossom-2025"
+  
+  invalid_currency:
+    type: "object"
+    properties:
+      error:
+        type: "string"
+        enum:
+          - "invalid_currency"
+      message:
+        type: "string"
+      currency:
+        type: "string"
+    example:
+      error: "invalid_currency"
+      message: "Currency 'XYZ' is not supported"
+      currency: "XYZ"
+
+# Example tool calls and responses
+examples:
+  um_get_trip_budget:
+    request:
+      trip_id: "tokyo-cherry-blossom-2025"
+      include_transactions: true
+      transaction_limit: 5
+      include_metadata: true
+    
+    response:
+      trip_id: "tokyo-cherry-blossom-2025"
+      currency: "JPY"
+      budget:
+        planned:
+          total: 150000
+          categories:
+            food: 50000
+            transport: 30000
+            accommodation: 40000
+            entertainment: 20000
+            shopping: 10000
+        actual:
+          total: 28500
+          categories:
+            food: 15500
+            transport: 8000
+            accommodation: 5000
+            entertainment: 0
+            shopping: 0
+        remaining:
+          total: 121500
+          categories:
+            food: 34500
+            transport: 22000
+            accommodation: 35000
+            entertainment: 20000
+            shopping: 10000
+      recent_transactions:
+        - id: "2025-03-15-143022-a1b2c3"
+          date: "2025-03-15T14:30:22Z"
+          amount: 2800
+          merchant: "Ramen Nagi Shibuya"
+          category: "food"
+          payment_method: "cash"
+          confidence: 0.85
+      summary:
+        transaction_count: 12
+        last_transaction: "2025-03-15T14:30:22Z"
+        average_transaction: 2375
+        days_remaining: 7
+        burn_rate_per_day: 4071
+        budget_utilization: 0.19
+        top_category: "food"
+      metadata:
+        last_updated: "2025-03-15T15:30:00Z"
+        confidence_threshold: 0.7
+        excluded_transactions: 2
+
+  um_list_trip_transactions:
+    request:
+      trip_id: "tokyo-cherry-blossom-2025"
+      limit: 10
+      category: "food"
+      reviewed_only: false
+    
+    response:
+      trip_id: "tokyo-cherry-blossom-2025"
+      transactions:
+        - id: "2025-03-15-143022-a1b2c3"
+          date: "2025-03-15T14:30:22Z"
+          amount: 2800
+          currency: "JPY"
+          merchant:
+            name: "Ramen Nagi Shibuya"
+            address: "Shibuya, Tokyo"
+            type: "restaurant"
+          category: "food"
+          payment_method: "cash"
+          source: "limitlessai"
+          confidence: 0.85
+          note: "Lunch with tantan ramen"
+          reviewed: false
+          tags: ["lunch", "ramen"]
+      pagination:
+        total: 7
+        limit: 10
+        offset: 0
+        has_more: false
